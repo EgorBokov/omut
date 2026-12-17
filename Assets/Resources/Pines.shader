@@ -49,6 +49,8 @@ Varyings vert(Vertex v){
  o.pos=q-eye;q.y*=mirror;o.clipPos=projectPoint(q-eye,.075);return o;
 }
 
+float4 shore;
+float evidence,bladeShadow;
 float4 pixel(Varyings input):SV_Target {
  float2 uv=input.data.xy;float3 local=input.pos;float shade=input.data.w;int kind=(int)(input.data.z+.5);
  float3 p=local+eye;
@@ -106,6 +108,25 @@ float4 pixel(Varyings input):SV_Target {
  }
  if(kind==7)lit=shade+min(.15,d*.006);
  if(kind==0)lit+=.15*exp(-max(0.,p.y)*2.)*(.25+.75*shimmer);
+ if(kind==0 && evidence>0. && length(p.xz-shore.xy)<1.9){
+   float2 delta=p.xz-shore.xy;
+   float2 a=float2(dot(delta,float2(shore.w,-shore.z)),dot(delta,shore.zw));
+   float nearBank=1.-smoothstep(.42,1.88,length(a));
+   float grit=fb(a*30.);
+   lit=lerp(lit,.08+.29*lit+.25*grit,nearBank);
+   float2 b=a-float2(-.215,.104);
+   float2 paper=abs(float2(.946*b.x+.326*b.y,-.326*b.x+.946*b.y));
+   float bag=length(max(float2(0,0),paper-float2(.12,.137)));
+   float mask=length((a-float2(.078,.132))*float2(1.,.91));
+   float2 k=a-float2(.165,-.132);
+   float along=clamp(dot(k,float2(-.927,.375)),-.069,.263);
+   float knife=length(k-along*float2(-.927,.375));
+   float shadow=max(1.-smoothstep(.01,.077,bag),1.-smoothstep(.052,.15,mask));
+   shadow=max(shadow,(1.-smoothstep(.012,.049,knife))*bladeShadow);
+   lit*=1.-.94*shadow;
+   float drops=n(a*89.);
+   if(bag<.19 && a.y<.025 && grit+.25*drops>.92)return float4(blood*(.17+.29*drops),1.);
+ }
  return float4(((float3)clamp(lit,0.,1.)),1.);
 }
 ENDHLSL

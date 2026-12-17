@@ -88,6 +88,9 @@ public partial class OmutGame {
         bool hunting=phase==Stage.Hunt;
         pines.SetFloat("dread",hunting?Ease(.38f,1.77f,timer):0);
         pines.SetVector("pursuit",new Vector4(Sin(attackDir),Cos(attackDir),startDist,distance));
+        pines.SetVector("shore",new Vector4(site.x,site.z,Sin(shoreYaw),Cos(shoreYaw)));
+        pines.SetFloat("evidence",secondVisit?1:0);
+        pines.SetFloat("bladeShadow",hasKnife?0:phase==Stage.Discovery?1-Ease(2.85f,3.55f,timer):1);
         pines.SetPass(0);
         var axis=Forward(yaw);float limit=Cos(Atan(aspect/zoom)+.13f);
         foreach(var m in forest){
@@ -95,6 +98,7 @@ public partial class OmutGame {
             if(v.sqrMagnitude>140*140||Vector3.Dot(v,axis)<v.magnitude*limit-m.bounds.extents.magnitude-Abs(Sin(pitch))*19)continue;
             Graphics.DrawMeshNow(m,Matrix4x4.identity,0);
         }
+        if(secondVisit)DrawShore(sign);
         if(hunting)DrawActor(false,sign);
         DrawCases(sign);
         if(sign>0){Common(blood);blood.SetVectorArray("ripples",waves);Draw(blood,lake);}
@@ -109,7 +113,7 @@ public partial class OmutGame {
         Draw(room,walls);
         DrawCases(glass?-1:1);
         if(phase!=Stage.Door)Draw(room,door);
-        if(phase!=Stage.Tape)Draw(room,tape);
+        if(!secondVisit&&phase!=Stage.Tape)Draw(room,tape);
         if(cut!=null)Draw(room,cut.mesh);
         if(phase==Stage.Room){
             if(glass)DrawActor(true,-1);

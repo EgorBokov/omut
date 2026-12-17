@@ -30,6 +30,10 @@ public partial class OmutGame {
         }
     }
     void TypeStep(){
+        if(phase==Stage.Black&&secondVisit){
+            if(timer>=1.15f){SetStage(Stage.Wake);Cutscene(0);}
+            return;
+        }
         while(typed<times.Length&&timer>=times[typed])typed++;
         if(timer>=times[times.Length-1]+6.95f){
             if(phase==Stage.Black){SetStage(Stage.Wake);Cutscene(0);}else SetStage(Stage.Eyes);
@@ -94,7 +98,8 @@ public partial class OmutGame {
                 Keycap("Enter",w*.5f-size*5.7f,y,size*4,size*1.95f);
                 Label(", чтобы начать сначала",new Rect(w*.5f-size*3.86f,y-size,size*12,size*2),size,Color.white);
             }
-        }else if(times!=null)CaptionGUI(w,h);
+        }else if(phase==Stage.Black&&secondVisit)GUI.DrawTexture(full,Texture2D.blackTexture);
+        else if(times!=null)CaptionGUI(w,h);
         GUI.color=Color.white;
         RangeGUI();
     }

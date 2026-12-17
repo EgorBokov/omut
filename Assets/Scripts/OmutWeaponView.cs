@@ -10,8 +10,8 @@ public partial class OmutGame {
     Quaternion weaponRot;
     static Matrix4x4 TR(Vector3 p,Quaternion q)=>Matrix4x4.TRS(p,q,Vector3.one);
     Vector3 GunPoint(Vector3 v)=>weaponPos+weaponRot*v;
-    Mesh PosePair(string first,string other){
-        byte[] source=OmutData.Read("Range/"+first+".bin"),end=OmutData.Read("Range/"+other+".bin");
+    Mesh PosePair(string first,string other,string folder="Range/"){
+        byte[] source=OmutData.Read(folder+first+".bin"),end=OmutData.Read(folder+other+".bin");
         var raw=new float[source.Length/4];System.Buffer.BlockCopy(source,0,raw,0,source.Length);
         var m=new Mesh{name=first};OmutData.Upload(m,raw);
         var alt=new Vector3[raw.Length/10];var normal=new Vector3[alt.Length];System.Buffer.BlockCopy(end,0,raw,0,end.Length);

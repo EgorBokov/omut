@@ -44,7 +44,58 @@ public partial class OmutGame {
             case 10:Interact();checkIndex++;break;
             case 11:if(timer>3.76f){Shot("Tape");checkIndex++;}break;
             case 12:if(timer>8.6f){Shot("Deck");checkIndex++;}break;
-            case 13:if(phase==Stage.Woods){SetStage(Stage.Room);RoomStep(0);checkIndex++;}break;
+            case 13:
+                if(phase==Stage.Woods){
+                    Require(secondVisit&&!hasKnife,"Tape switches chapters");
+                    checkIndex=40;
+                }
+                break;
+            case 40:
+                if(phase==Stage.Woods)Move(1/30f,1,0,true);
+                if(phase==Stage.Discovery)checkIndex++;
+                break;
+            case 41:
+                if(timer>1.92f){Shot("Shore");checkIndex++;}
+                break;
+            case 42:
+                if(timer>5.28f){Shot("Knife");checkIndex++;}
+                break;
+            case 43:
+                if(timer>10){
+                    Require(phase==Stage.Discovery&&!Control&&Mathf.Abs(Wrap(yaw-emptyYaw))<.01f,"Empty forest");
+                    Shot("EmptyForest");checkIndex++;
+                }
+                break;
+            case 44:
+                if(phase==Stage.Woods){
+                    Require(hasKnife&&Control&&Mathf.Abs(Wrap(yaw-shoreYaw))<.01f,"Return to lake");
+                    Shot("SecondLake");checkIndex++;
+                }
+                break;
+            case 45:
+                if(phase==Stage.Woods)Move(1/30f,1,0,false);
+                if(phase==Stage.Hunt){
+                    Require(Coast(pos)<0,"Second ambush only in water");
+                    checkIndex++;
+                }
+                break;
+            case 46:
+                if(phase==Stage.Hunt&&distance<4){Shot("SecondChase");checkIndex++;}
+                break;
+            case 47:
+                if(phase==Stage.Wake&&timer>2){Shot("SecondWake");checkIndex++;}
+                break;
+            case 48:
+                if(phase==Stage.Room){
+                    Move(1/30f,1,0,false);
+                    RoomStep(0);
+                    if(pos.z>.34f){
+                        Require(secondVisit&&target==0,"No second tape prompt");
+                        Interact();Require(phase==Stage.Room,"Tape locked");
+                        Shot("TableAfter");checkIndex=14;
+                    }
+                }
+                break;
             case 14:Move(1/30f,0,1,false);if(pos.x>2.22f)checkIndex++;break;
             case 15:Move(1/30f,1,0,false);if(pos.z>2.58f&&target==2){Interact();checkIndex++;}break;
             case 16:if(timer>1.91f){Shot("Door");checkIndex++;}break;
@@ -62,6 +113,7 @@ public partial class OmutGame {
                 timer+=3;Shot("Restart");checkIndex++;break;
             case 23:
                 ResetStory(true);
+                Require(!secondVisit&&!hasKnife,"New game resets chapters");
                 if(!enableRange){checkIndex=36;break;}
                 TogglePanel();Shot("RangePanel");checkIndex++;break;
             case 24:

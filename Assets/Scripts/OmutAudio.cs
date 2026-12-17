@@ -56,7 +56,7 @@ public partial class OmutGame {
     void AudioStage(Stage stage){
         if(stage==Stage.Wake)Cue("breath");
         if(stage==Stage.Hunt)nextGasp=2.69f;
-        if(stage==Stage.Black||stage==Stage.Final){
+        if((stage==Stage.Black&&!secondVisit)||stage==Stage.Final){
             typing.clip=sounds[stage==Stage.Black?"first":"last"][0];typing.Play();
         }else typing.Stop();
         if(stage==Stage.Eyes){
@@ -70,7 +70,7 @@ public partial class OmutGame {
             float near=Ease(startDist,0,distance);
             Cue("breath",.6f+near*1.32f);nextGasp=timer+Lerp(1.05f,.64f,near);
         }
-        bool forest=phase==Stage.Hunt||phase==Stage.Woods;
+        bool forest=ForestScene;
         bool tail=phase==Stage.Black&&timer<.14f;
         float gain=Indoor?.33f:forest||tail?.42f:0;
         master=Follow(master,gain,dt,Indoor?.39f:forest?.25f:phase==Stage.Final?.082f:.023f);

@@ -3,7 +3,7 @@ using Unity.Collections;
 using System.IO;
 using System.Collections;
 
-// Optional deterministic capture. Use -omutRecord <directory> <lake|mirror|door|eyes|range|cases>.
+// Optional deterministic capture. Use -omutRecord <directory> <lake|mirror|door|eyes|range|cases|second>.
 public partial class OmutGame {
     string take;
     int tick;
@@ -17,7 +17,7 @@ public partial class OmutGame {
         return true;
     }
     IEnumerator CaptureFrames(){
-        int frames=take switch{"cases"=>490,"range"=>1020,"lake"=>480,"mirror"=>330,"door"=>261,_=>720};
+        int frames=take switch{"second"=>1110,"cases"=>490,"range"=>1020,"lake"=>480,"mirror"=>330,"door"=>261,_=>720};
         var frameEnd=new WaitForEndOfFrame();
         int channels=(int)AudioSettings.speakerMode;
         Debug.Log($"OMUT RECORD {take} {Screen.width} {Screen.height} {AudioSettings.outputSampleRate} {channels}");
@@ -44,6 +44,13 @@ public partial class OmutGame {
     }
     void RecordStep(){
         float t=tick++/30f;
+        if(take=="second"){
+            if(tick==1)ResetStory(second:true);
+            if(phase==Stage.Woods)Move(1/30f,hasKnife&&timer<1?0:1,0,false);
+            if(phase==Stage.Room)Move(1/30f,1,0,false);
+            if(tick%30==0)Debug.Log($"Level 2 t={t:F1} {phase} {timer:F2} {pos:F2}");
+            return;
+        }
         if(take=="cases"){
             if(tick==1||tick==137){
                 if(range)EndRange();

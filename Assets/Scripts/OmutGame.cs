@@ -5,13 +5,14 @@ using System.IO;
 
 [RequireComponent(typeof(Camera),typeof(AudioListener))]
 public partial class OmutGame: MonoBehaviour {
-    public enum Stage {Intro,Menu,Woods,Hunt,Black,Wake,Room,Tape,Door,Final,Eyes}
+    public enum Stage {Intro,Menu,Woods,Discovery,Hunt,Black,Wake,Room,Tape,Door,Final,Eyes}
     public Stage phase{get;private set;}
     [Range(.2f,4f)]public float mouseSensitivity=1;
     public bool playIntro=true;
     public float walkingSpeed=2.32f,sprintSpeed=4.72f;
     bool Indoor=>phase>=Stage.Wake&&phase<=Stage.Door;
-    bool Drawing=>Indoor||phase==Stage.Menu||phase==Stage.Woods||phase==Stage.Hunt;
+    bool ForestScene=>phase==Stage.Woods||phase==Stage.Discovery||phase==Stage.Hunt;
+    bool Drawing=>Indoor||phase==Stage.Menu||ForestScene;
     bool Control=>phase==Stage.Woods||phase==Stage.Room;
     float clock,timer,steps,pace,travel,yaw,pitch,projection,cycle,distance,attackDir,startDist,shake,turnFrom,lookFrom,reach,gestureTime;
     Vector3 pos,velocity,cutFrom;
@@ -71,7 +72,9 @@ public partial class OmutGame: MonoBehaviour {
         if(checking)return;
         Cursor.lockState=on?CursorLockMode.Locked:CursorLockMode.None;Cursor.visible=!on;
     }
-    void ResetStory(bool menu=false){
+    void ResetStory(bool menu=false,bool second=false){
+        secondVisit=second;hasKnife=false;
+        if(second)PrepareShore();
         pos=Vector3.zero;pos.y=1.62f+Ground(pos);yaw=0;pitch=-.096f;
         steps=pace=travel=shake=cycle=opened=playback=fade=reach=gestureTime=0;
         for(int i=0;i<6;i++)waves[i]=Vector4.one*-80;
@@ -121,7 +124,7 @@ public partial class OmutGame: MonoBehaviour {
             case Stage.Room:case Stage.Woods:
                 if(!checking){
                     if(Cursor.lockState!=CursorLockMode.Locked&&Input.GetMouseButtonDown(0)){Capture(true);return;}
-                    if(!range&&phase==Stage.Woods&&Input.GetKeyDown(KeyCode.R)){ResetStory();break;}
+                    if(!range&&phase==Stage.Woods&&Input.GetKeyDown(KeyCode.R)){ResetStory(second:secondVisit);break;}
                     bool locked=Cursor.lockState==CursorLockMode.Locked;
                     float mx=locked?Input.GetAxisRaw("Mouse X")*.022f*mouseSensitivity:0;
                     float my=locked?Input.GetAxisRaw("Mouse Y")*.022f*mouseSensitivity:0;
@@ -134,6 +137,7 @@ public partial class OmutGame: MonoBehaviour {
                 if(range)WeaponStep(dt);
                 if(phase==Stage.Room)RoomStep(dt);
                 break;
+            case Stage.Discovery:Discovery(dt);break;
             case Stage.Hunt:Hunt();break;
             case Stage.Wake:case Stage.Tape:case Stage.Door:Cutscene(dt);break;
             case Stage.Black:case Stage.Final:TypeStep();break;
@@ -177,12 +181,15 @@ public partial class OmutGame: MonoBehaviour {
             pos.y=Lerp(pos.y,Max(1.62f+ground,.83f),1-Exp(-dt*14));
             if(ground<0&&!wet){Cue("splash");Ring(pos);}
             travel=ground<0?travel+delta:0;
-            if(!range&&travel>=3.2f&&Coast(pos)<-1.42f){Ambush();return;}
+            if(!range){
+                if(secondVisit&&!hasKnife){if(ApproachShore())return;}
+                else if(secondVisit?ground<-.07f:travel>=3.2f&&Coast(pos)<-1.42f){Ambush();return;}
+            }
         }
         if(Floor(steps)>prev){Cue(wet?"splash":Indoor?"floor":"step",wet?.78f:Indoor?.86f:sprint?1.26f:1);if(wet)Ring(pos);}
     }
     void Ring(Vector3 p,float strength=1.6f){waves[waveIndex++%6]=new Vector4(p.x,p.z,clock,strength);}
-    void Ambush(){
+    void FindClearing(){
         float baseAngle=Atan2(pos.x-2,pos.z-46),best=-100;
         for(int i=-45;i<=45;i++){
             float h=baseAngle+i*.021f,clear=18;
@@ -194,6 +201,9 @@ public partial class OmutGame: MonoBehaviour {
             float score=clear-Abs(i)*.041f+Min(2,Ground(pos+axis*clear));
             if(score>best){best=score;attackDir=h;startDist=clear;}
         }
+    }
+    void Ambush(){
+        FindClearing();
         turnFrom=yaw;lookFrom=pitch;distance=startDist;cycle=0;beat=0;
         SetStage(Stage.Hunt);Cue("turn");
     }
@@ -231,7 +241,7 @@ public partial class OmutGame: MonoBehaviour {
         otherArm.Sample(reach,arms,cycleTime,blend);
         target=0;
         if(range)return;
-        if(Anchor(new Vector3(0,.823f,1.148f),1.22f))target=1;
+        if(!secondVisit&&Anchor(new Vector3(0,.823f,1.148f),1.22f))target=1;
         else if(Anchor(new Vector3(2.423f,1.111f,3.197f),1.27f))target=2;
         if(target!=0&&Input.GetKeyDown(KeyCode.E))Interact();
     }
@@ -244,7 +254,7 @@ public partial class OmutGame: MonoBehaviour {
         return hint.x>18&&hint.x<Screen.width-18&&hint.y>18&&hint.y<Screen.height-18;
     }
     void Interact(){
-        if(target==0)return;
+        if(target==0||(secondVisit&&target==1))return;
         cutFrom=pos;cutYaw=yaw;cutPitch=pitch;
         SetStage(target==1?Stage.Tape:Stage.Door);
         Cutscene(0);
@@ -264,7 +274,7 @@ public partial class OmutGame: MonoBehaviour {
             if(timer>=6.11f){SetStage(Stage.Room);RoomStep(0);}
         }else if(taping){
             Hit(1.917f,"pickup");Hit(4.367f,"pickup");Hit(6.39f,"floor");Hit(7.217f,"floor");Hit(8.94f,"click");Hit(9.35f,"slot");Hit(9.77f,"static");
-            if(timer>=11.58f)ResetStory();
+            if(timer>=11.58f)ResetStory(second:true);
         }else{
             Hit(1.74f,"click");Hit(2.116f,"latch");Hit(2.304f,"creak");Hit(3.8f,"floor");
             if(timer>=4.6f)SetStage(Stage.Final);

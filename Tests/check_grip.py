@@ -1,4 +1,4 @@
-"""Offline geometry regression test for the range. Requires NumPy and SciPy.
+"""Offline geometry regression test for the range and shore. Requires NumPy and SciPy.
 
 All positions in mm, in the weapon's local frame (+z toward the muzzle).
 The receiver and pump include the imported triangles, not decorative hardware.
@@ -10,8 +10,8 @@ from scipy.spatial.transform import Rotation
 
 DATA = Path(__file__).resolve().parents[1] / 'Assets/StreamingAssets/Range'
 
-def mesh(name):
-    raw = np.fromfile(DATA / (name + '.bin'), '<f4').reshape(-1, 3, 10)
+def mesh(name, folder=DATA):
+    raw = np.fromfile(folder / (name + '.bin'), '<f4').reshape(-1, 3, 10)
     assert np.isfinite(raw).all()
     return raw[:, :, :3].astype(float) * 1000
 
@@ -76,7 +76,30 @@ def loading(a, repeat, more):
     held = (1-press)*loading_hand + press*pushing if cup == 1 else loading_hand
     return ((1-release)*support + (release-cup)*opened + cup*held) @ rot.as_matrix().T + left
 
+def check_knife():
+    shore = DATA.parent / 'Shore'
+    reach, grasp, knife = (mesh(name, shore) for name in ('reach', 'grasp', 'knife'))
+    assert reach.shape == grasp.shape
+    # The index is the finger nearest the blade. Its tip must already turn
+    # back toward the palm before contact, without bending sideways.
+    raw = np.fromfile(shore / 'reach.bin', '<f4').reshape(-1, 10)
+    index = raw[(raw[:,5] == 14) & (raw[:,2] > .021)]
+    pip, dip, tip = [index[index[:,3] == u, :3].mean(0)*1000 for u in (1, 2, 3)]
+    assert pip[1] > dip[1] and tip[1] > dip[1]+5, 'extended index during reach'
+    assert abs(tip[2]-pip[2]) < 3, 'sideways index bend'
+    # DrawShore switches to handle space at reachIn=.55. X is the bank
+    # normal. Sample the sweep over the handle as well as the final grip.
+    for t in np.linspace(2.45, 3.23, 53):
+        reach_in = ease(1.96, 2.88, t)
+        closed = ease(2.77, 3.23, t)
+        gap = np.array([0,190,-418])*(1-reach_in)
+        gap[0] += 54*np.sin(np.pi*reach_in) + 25*(1-closed)
+        hand = (1-closed)*reach + closed*grasp + gap
+        check(hand, knife, f'knife grip {t}')
+    print('PASS: right hand closing around kitchen knife')
+
 if __name__ == '__main__':
+    check_knife()
     check_support_thumb()
     body, slide = mesh('body'), mesh('slide')
     check_palm(slide)
