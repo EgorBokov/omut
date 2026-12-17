@@ -1,0 +1,19 @@
+* text=auto
+*.cs text eol=lf
+*.shader text eol=lf
+*.unity text eol=lf
+*.meta text eol=lf
+*.command text eol=lf
+*.cmd text eol=crlf
+*.py text eol=lf
+*.md text eol=lf
+*.json text eol=lf
+*.bin binary
+*.clip binary
+*.gz binary
+*.pcm binary
+*.raw binary
+*.png binary
+*.jpg binary
+*.ttf binary
+*.mp4 binary
